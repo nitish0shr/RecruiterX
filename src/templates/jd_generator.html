@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}JD Generator - Recruiting Copilot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">JD Generator</h1>
+        <p class="page-subtitle">Generate professional job descriptions with AI</p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xl);">
+    <!-- Input Form -->
+    <div class="card fade-in">
+        <div class="card-header">
+            <h3 class="card-title">Role Details</h3>
+        </div>
+
+        <form id="jd-form">
+            <div class="form-group">
+                <label class="form-label">Job Title *</label>
+                <input type="text" class="form-input" name="title" placeholder="e.g., Senior Software Engineer"
+                    required>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
+                <div class="form-group">
+                    <label class="form-label">Level</label>
+                    <select class="form-select" name="level">
+                        <option value="Junior">Junior</option>
+                        <option value="Mid">Mid-Level</option>
+                        <option value="Senior" selected>Senior</option>
+                        <option value="Staff">Staff</option>
+                        <option value="Principal">Principal</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <input type="text" class="form-input" name="department" placeholder="e.g., Engineering">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Location</label>
+                <input type="text" class="form-input" name="location" placeholder="e.g., Remote, San Francisco, Hybrid">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Must-Have Requirements</label>
+                <textarea class="form-textarea" name="must_haves"
+                    placeholder="Enter each requirement on a new line:&#10;5+ years Python experience&#10;AWS certification&#10;Team leadership experience"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Nice-to-Have</label>
+                <textarea class="form-textarea" name="nice_to_haves"
+                    placeholder="Enter preferred qualifications:&#10;Kubernetes experience&#10;Open source contributions"
+                    style="min-height: 80px;"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Team Context</label>
+                <textarea class="form-textarea" name="team_context"
+                    placeholder="Describe the team, culture, and what makes this role exciting..."
+                    style="min-height: 80px;"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                ✨ Generate JD
+            </button>
+        </form>
+    </div>
+
+    <!-- Output -->
+    <div class="card fade-in" style="animation-delay: 100ms;">
+        <div class="card-header">
+            <h3 class="card-title">Generated Job Description</h3>
+            <button class="btn btn-sm btn-secondary" onclick="copyJD()" id="copy-btn" disabled>
+                📋 Copy
+            </button>
+        </div>
+
+        <div id="jd-output">
+            <div class="empty-state">
+                <div class="empty-icon">✨</div>
+                <div class="empty-title">Ready to generate</div>
+                <div class="empty-text">Fill in the form and click Generate to create your JD</div>
+            </div>
+        </div>
+
+        <div id="jd-loading" style="display: none;">
+            <div class="empty-state loading">
+                <div class="empty-icon">⏳</div>
+                <div class="empty-title">Generating...</div>
+                <div class="empty-text">Claude is crafting your job description</div>
+            </div>
+        </div>
+
+        <div id="jd-result" style="display: none;">
+            <div id="jd-content" style="line-height: 1.8;"></div>
+
+            <div
+                style="margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--border-color);">
+                <button class="btn btn-primary" onclick="saveJD()">
+                    💾 Save as Requisition
+                </button>
+                <button class="btn btn-secondary" style="margin-left: var(--space-sm);" onclick="regenerateJD()">
+                    🔄 Regenerate
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentJD = null;
+
+    document.getElementById('jd-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const formData = new FormData(e.target);
+        const data = {
+            title: formData.get('title'),
+            level: formData.get('level'),
+            department: formData.get('department'),
+            location: formData.get('location'),
+            must_haves: formData.get('must_haves').split('\n').filter(x => x.trim()),
+            nice_to_haves: formData.get('nice_to_haves').split('\n').filter(x => x.trim()),
+            team_context: formData.get('team_context')
+        };
+
+        // Show loading
+        document.getElementById('jd-output').style.display = 'none';
+        document.getElementById('jd-loading').style.display = 'block';
+        document.getElementById('jd-result').style.display = 'none';
+
+        try {
+            const response = await fetch('/api/requisitions/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (result.status === 'success' && result.requisition) {
+                currentJD = result.requisition.jd_draft;
+                displayJD(currentJD);
+            } else {
+                throw new Error(result.detail || 'Failed to generate JD');
+            }
+        } catch (err) {
+            document.getElementById('jd-loading').style.display = 'none';
+            document.getElementById('jd-output').style.display = 'block';
+            document.getElementById('jd-output').innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">❌</div>
+                <div class="empty-title">Generation Failed</div>
+                <div class="empty-text">${err.message}</div>
+            </div>
+        `;
+        }
+    });
+
+    function displayJD(jd) {
+        document.getElementById('jd-loading').style.display = 'none';
+        document.getElementById('jd-result').style.display = 'block';
+        document.getElementById('copy-btn').disabled = false;
+
+        const content = document.getElementById('jd-content');
+        content.innerHTML = `
+        <h2 style="color: var(--accent-primary); margin-bottom: var(--space-md);">${jd.title}</h2>
+        <p style="color: var(--text-muted); margin-bottom: var(--space-lg);">
+            ${jd.level} • ${jd.location} • ${jd.remote_policy}
+        </p>
+        
+        <h3 style="margin: var(--space-lg) 0 var(--space-md);">About the Role</h3>
+        <p style="color: var(--text-secondary);">${jd.about_role}</p>
+        
+        <h3 style="margin: var(--space-lg) 0 var(--space-md);">Responsibilities</h3>
+        <ul style="color: var(--text-secondary); padding-left: var(--space-lg);">
+            ${jd.responsibilities.map(r => `<li style="margin-bottom: var(--space-xs);">${r}</li>`).join('')}
+        </ul>
+        
+        <h3 style="margin: var(--space-lg) 0 var(--space-md);">Requirements</h3>
+        <ul style="color: var(--text-secondary); padding-left: var(--space-lg);">
+            ${jd.requirements.map(r => `<li style="margin-bottom: var(--space-xs);">${r}</li>`).join('')}
+        </ul>
+        
+        ${jd.nice_to_have && jd.nice_to_have.length ? `
+        <h3 style="margin: var(--space-lg) 0 var(--space-md);">Nice to Have</h3>
+        <ul style="color: var(--text-secondary); padding-left: var(--space-lg);">
+            ${jd.nice_to_have.map(r => `<li style="margin-bottom: var(--space-xs);">${r}</li>`).join('')}
+        </ul>
+        ` : ''}
+        
+        <p style="color: var(--text-muted); margin-top: var(--space-lg); font-style: italic;">
+            ${jd.eeo_statement}
+        </p>
+    `;
+    }
+
+    function copyJD() {
+        if (!currentJD) return;
+
+        const text = `${currentJD.title}
+
+${currentJD.about_role}
+
+Responsibilities:
+${currentJD.responsibilities.map(r => '• ' + r).join('\n')}
+
+Requirements:
+${currentJD.requirements.map(r => '• ' + r).join('\n')}
+
+${currentJD.eeo_statement}`;
+
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('copy-btn');
+            btn.textContent = '✓ Copied!';
+            setTimeout(() => btn.textContent = '📋 Copy', 2000);
+        });
+    }
+
+    function regenerateJD() {
+        document.getElementById('jd-form').dispatchEvent(new Event('submit'));
+    }
+
+    function saveJD() {
+        alert('Requisition saved! (This would save to the database)');
+    }
+</script>
+{% endblock %}

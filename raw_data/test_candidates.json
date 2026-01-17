@@ -1,0 +1,14 @@
+[
+    {
+        "name": "Alex Chen",
+        "url": "https://linkedin.com/in/alexchen-dev",
+        "raw_text": "Senior Software Engineer at TechCorp. 7 years of Python experience. Built scalable microservices using FastAPI and Django. AWS certified. Led a team of 5 engineers. Strong experience with PostgreSQL and Redis. Previously worked at Google for 3 years. M.S. Computer Science from UT Austin.",
+        "scraped_at": "2026-01-17T00:30:00"
+    },
+    {
+        "name": "Jordan Smith",
+        "url": "https://linkedin.com/in/jordansmith",
+        "raw_text": "Junior Developer, 1 year experience. Learning Python. Worked on small WordPress projects. No cloud experience.",
+        "scraped_at": "2026-01-17T00:30:00"
+    }
+]

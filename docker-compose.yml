@@ -1,0 +1,69 @@
+# Docker Compose for Recruiting Copilot
+# Production deployment configuration
+
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: recruiter-copilot-api
+    ports:
+      - "8000:8000"
+    environment:
+      # REQUIRED: Set these in .env file or environment
+      - ADAPTER_MODE=${ADAPTER_MODE:-production}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///./data/recruiting_copilot.db}
+
+      # Greenhouse (ATS)
+      - GREENHOUSE_API_KEY=${GREENHOUSE_API_KEY}
+      - GREENHOUSE_WEBHOOK_SECRET=${GREENHOUSE_WEBHOOK_SECRET}
+
+      # Microsoft Graph (Email/Calendar/Teams)
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET}
+      - GRAPH_USER_EMAIL=${GRAPH_USER_EMAIL}
+
+      # Claude API (LLM)
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+
+      # Application settings
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - KILL_SWITCH_GLOBAL=${KILL_SWITCH_GLOBAL:-false}
+    volumes:
+      - recruiter-data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Optional: PostgreSQL for production
+  # Uncomment to use PostgreSQL instead of SQLite
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: recruiter-copilot-db
+  #   environment:
+  #     - POSTGRES_USER=recruiter
+  #     - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+  #     - POSTGRES_DB=recruiting_copilot
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   restart: unless-stopped
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U recruiter"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+volumes:
+  recruiter-data:
+  # postgres-data:
+
+networks:
+  default:
+    name: recruiter-network

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Recruiting Copilot{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="/" class="logo">
+                    <div class="logo-icon">🎯</div>
+                    <span class="logo-text">Recruit-X</span>
+                </a>
+            </div>
+            
+            <nav class="nav-menu">
+                <div class="nav-section">
+                    <div class="nav-section-title">Overview</div>
+                    <a href="/dashboard" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+                        <span class="nav-link-icon">📊</span>
+                        <span>Dashboard</span>
+                    </a>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruiting</div>
+                    <a href="/requisitions" class="nav-link {% if active_page == 'requisitions' %}active{% endif %}">
+                        <span class="nav-link-icon">📋</span>
+                        <span>Requisitions</span>
+                    </a>
+                    <a href="/candidates" class="nav-link {% if active_page == 'candidates' %}active{% endif %}">
+                        <span class="nav-link-icon">👥</span>
+                        <span>Candidates</span>
+                    </a>
+                    <a href="/scheduling" class="nav-link {% if active_page == 'scheduling' %}active{% endif %}">
+                        <span class="nav-link-icon">📅</span>
+                        <span>Scheduling</span>
+                    </a>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-section-title">Approvals</div>
+                    <a href="/approvals" class="nav-link {% if active_page == 'approvals' %}active{% endif %}">
+                        <span class="nav-link-icon">✅</span>
+                        <span>Email Queue</span>
+                        {% if pending_count and pending_count > 0 %}
+                        <span class="nav-badge">{{ pending_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-section-title">AI Tools</div>
+                    <a href="/tools/jd-generator" class="nav-link {% if active_page == 'jd-generator' %}active{% endif %}">
+                        <span class="nav-link-icon">✨</span>
+                        <span>JD Generator</span>
+                    </a>
+                    <a href="/tools/outreach" class="nav-link {% if active_page == 'outreach' %}active{% endif %}">
+                        <span class="nav-link-icon">📨</span>
+                        <span>Outreach Builder</span>
+                    </a>
+                    <a href="/tools/interview-kit" class="nav-link {% if active_page == 'interview-kit' %}active{% endif %}">
+                        <span class="nav-link-icon">📝</span>
+                        <span>Interview Kits</span>
+                    </a>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-section-title">Analytics</div>
+                    <a href="/analytics" class="nav-link {% if active_page == 'analytics' %}active{% endif %}">
+                        <span class="nav-link-icon">📈</span>
+                        <span>Pipeline</span>
+                    </a>
+                </div>
+            </nav>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    
+    <script src="/static/js/app.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

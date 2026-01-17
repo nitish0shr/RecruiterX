@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Email Approvals - Recruiting Copilot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Email Approvals</h1>
+        <p class="page-subtitle">Review and approve outgoing candidate communications</p>
+    </div>
+</div>
+
+{% if emails %}
+<div class="fade-in">
+    {% for email in emails %}
+    <div class="approval-item">
+        <div class="approval-header">
+            <div>
+                <span class="badge badge-pending">{{ email.email_type|upper }}</span>
+                <div class="approval-recipient">To: {{ email.recipient_name }}</div>
+                <div class="approval-subject">{{ email.subject }}</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                    {{ email.created_at if email.created_at else 'Just now' }}
+                </div>
+            </div>
+        </div>
+
+        <div class="approval-preview">
+            {{ email.body }}
+        </div>
+
+        <div class="approval-actions">
+            <button class="btn btn-sm btn-secondary" onclick="editEmail('{{ email.id }}')">
+                ✏️ Edit
+            </button>
+            <button class="btn btn-sm btn-danger" onclick="rejectEmail('{{ email.id }}')">
+                ✗ Reject
+            </button>
+            <button class="btn btn-sm btn-success" onclick="approveEmail('{{ email.id }}')">
+                ✓ Approve & Send
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-icon">✨</div>
+        <div class="empty-title">No pending approvals</div>
+        <div class="empty-text">All emails have been reviewed. Nice work!</div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function approveEmail(id) {
+        if (confirm('Approve and send this email?')) {
+            fetch(`/api/approvals/emails/${id}/approve`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ approver_id: 'current-user-id' })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        showToast('Email approved and sent!', 'success');
+                        setTimeout(() => location.reload(), 1000);
+                    } else {
+                        showToast('Error: ' + (data.detail || 'Unknown error'), 'error');
+                    }
+                })
+                .catch(err => showToast('Error: ' + err.message, 'error'));
+        }
+    }
+
+    function rejectEmail(id) {
+        const reason = prompt('Reason for rejection:');
+        if (reason) {
+            fetch(`/api/approvals/emails/${id}/reject`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rejector_id: 'current-user-id', reason: reason })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        showToast('Email rejected', 'info');
+                        setTimeout(() => location.reload(), 1000);
+                    }
+                });
+        }
+    }
+
+    function editEmail(id) {
+        window.location.href = `/approvals/${id}/edit`;
+    }
+
+    function showToast(message, type) {
+        const toast = document.createElement('div');
+        toast.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        padding: 12px 24px;
+        background: ${type === 'success' ? 'var(--status-success)' : type === 'error' ? 'var(--status-error)' : 'var(--status-info)'};
+        color: white;
+        border-radius: var(--radius-md);
+        font-size: 0.9rem;
+        z-index: 1000;
+        animation: fadeIn 0.3s ease;
+    `;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+</script>
+{% endblock %}

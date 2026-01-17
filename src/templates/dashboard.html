@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Recruiting Copilot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Welcome back! Here's what's happening today.</p>
+    </div>
+    <a href="/requisitions/new" class="btn btn-primary">
+        <span>+</span> New Requisition
+    </a>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid fade-in">
+    <div class="stat-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-value">{{ stats.open_reqs or 12 }}</div>
+        <div class="stat-label">Open Requisitions</div>
+        <div class="stat-change positive">
+            <span>↑</span> 3 this week
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-value">{{ stats.active_candidates or 156 }}</div>
+        <div class="stat-label">Active Candidates</div>
+        <div class="stat-change positive">
+            <span>↑</span> 24 new
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">📅</div>
+        <div class="stat-value">{{ stats.interviews_this_week or 18 }}</div>
+        <div class="stat-label">Interviews This Week</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value">{{ stats.pending_approvals or 5 }}</div>
+        <div class="stat-label">Pending Approvals</div>
+        {% if stats.pending_approvals and stats.pending_approvals > 0 %}
+        <div class="stat-change negative">
+            <span>⚠️</span> Needs attention
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Two Column Layout -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xl);">
+
+    <!-- Pending Approvals -->
+    <div class="card fade-in" style="animation-delay: 100ms;">
+        <div class="card-header">
+            <h3 class="card-title">Pending Approvals</h3>
+            <a href="/approvals" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+
+        {% if pending_emails %}
+        {% for email in pending_emails[:3] %}
+        <div class="approval-item" style="margin-bottom: var(--space-sm);">
+            <div class="approval-type">{{ email.email_type or 'Email' }}</div>
+            <div class="approval-recipient">To: {{ email.recipient_name }}</div>
+            <div class="approval-subject">{{ email.subject }}</div>
+            <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-sm);">
+                <button class="btn btn-sm btn-success" onclick="approveEmail('{{ email.id }}')">Approve</button>
+                <button class="btn btn-sm btn-secondary" onclick="viewEmail('{{ email.id }}')">Preview</button>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">✨</div>
+            <div class="empty-title">All caught up!</div>
+            <div class="empty-text">No pending approvals</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="card fade-in" style="animation-delay: 200ms;">
+        <div class="card-header">
+            <h3 class="card-title">Recent Activity</h3>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+            {% for activity in recent_activity or [] %}
+            <div style="display: flex; align-items: center; gap: var(--space-md);">
+                <div
+                    style="width: 36px; height: 36px; border-radius: 50%; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center;">
+                    {{ activity.icon }}
+                </div>
+                <div style="flex: 1;">
+                    <div style="font-size: 0.9rem; color: var(--text-primary);">{{ activity.text }}</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">{{ activity.time }}</div>
+                </div>
+            </div>
+            {% else %}
+            <div style="display: flex; align-items: center; gap: var(--space-md);">
+                <div
+                    style="width: 36px; height: 36px; border-radius: 50%; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center;">
+                    📧</div>
+                <div style="flex: 1;">
+                    <div style="font-size: 0.9rem; color: var(--text-primary);">Email sent to Sarah Chen</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">2 minutes ago</div>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: var(--space-md);">
+                <div
+                    style="width: 36px; height: 36px; border-radius: 50%; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center;">
+                    📋</div>
+                <div style="flex: 1;">
+                    <div style="font-size: 0.9rem; color: var(--text-primary);">JD generated for Staff Engineer</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">15 minutes ago</div>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: var(--space-md);">
+                <div
+                    style="width: 36px; height: 36px; border-radius: 50%; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center;">
+                    📅</div>
+                <div style="flex: 1;">
+                    <div style="font-size: 0.9rem; color: var(--text-primary);">Interview scheduled with Mike Johnson
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">1 hour ago</div>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: var(--space-md);">
+                <div
+                    style="width: 36px; height: 36px; border-radius: 50%; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center;">
+                    ✅</div>
+                <div style="flex: 1;">
+                    <div style="font-size: 0.9rem; color: var(--text-primary);">Offer approved for Emily Rodriguez</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">3 hours ago</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Pipeline Overview -->
+<div class="card fade-in" style="margin-top: var(--space-xl); animation-delay: 300ms;">
+    <div class="card-header">
+        <h3 class="card-title">Pipeline Overview</h3>
+        <a href="/analytics" class="btn btn-sm btn-secondary">Full Analytics</a>
+    </div>
+
+    <div style="display: flex; gap: var(--space-md); padding: var(--space-md) 0;">
+        {% set stages = [
+        ('Applied', 45, '#6366f1'),
+        ('Screening', 32, '#8b5cf6'),
+        ('Phone Screen', 24, '#a855f7'),
+        ('Technical', 18, '#d946ef'),
+        ('Onsite', 12, '#ec4899'),
+        ('Offer', 6, '#f43f5e'),
+        ('Hired', 4, '#10b981')
+        ] %}
+
+        {% for name, count, color in stages %}
+        <div style="flex: 1; text-align: center;">
+            <div
+                style="height: {{ (count * 2) + 20 }}px; background: {{ color }}20; border-radius: var(--radius-sm); margin-bottom: var(--space-sm); position: relative;">
+                <div
+                    style="position: absolute; bottom: 0; left: 0; right: 0; height: {{ count * 2 }}px; background: {{ color }}; border-radius: var(--radius-sm);">
+                </div>
+            </div>
+            <div style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary);">{{ count }}</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">{{ name }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function approveEmail(id) {
+        if (confirm('Approve and send this email?')) {
+            fetch(`/api/approvals/emails/${id}/approve`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ approver_id: 'current-user-id' })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.detail);
+                    }
+                });
+        }
+    }
+
+    function viewEmail(id) {
+        window.location.href = `/approvals/${id}`;
+    }
+</script>
+{% endblock %}

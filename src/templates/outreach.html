@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Outreach Builder - Recruiting Copilot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Outreach Builder</h1>
+        <p class="page-subtitle">Create personalized outreach sequences with AI</p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xl);">
+    <!-- Input Form -->
+    <div class="card fade-in">
+        <div class="card-header">
+            <h3 class="card-title">Campaign Details</h3>
+        </div>
+
+        <form id="outreach-form">
+            <div class="form-group">
+                <label class="form-label">Role Title *</label>
+                <input type="text" class="form-input" name="title" placeholder="e.g., Senior Data Engineer" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Company Name</label>
+                <input type="text" class="form-input" name="company" placeholder="Your company name">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">What Makes This Role Compelling</label>
+                <textarea class="form-textarea" name="selling_points"
+                    placeholder="What would attract great candidates?&#10;• Interesting technical challenges&#10;• Growth opportunities&#10;• Great team culture"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Target Candidate Persona</label>
+                <textarea class="form-textarea" name="persona"
+                    placeholder="Describe your ideal candidate:&#10;Senior engineers at FAANG companies with distributed systems experience..."></textarea>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
+                <div class="form-group">
+                    <label class="form-label">Tone</label>
+                    <select class="form-select" name="tone">
+                        <option value="warm" selected>Warm & Friendly</option>
+                        <option value="direct">Direct & Concise</option>
+                        <option value="enthusiastic">Enthusiastic</option>
+                        <option value="concise">Brief & Professional</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Number of Messages</label>
+                    <select class="form-select" name="num_messages">
+                        <option value="2">2 messages</option>
+                        <option value="3" selected>3 messages</option>
+                        <option value="4">4 messages</option>
+                        <option value="5">5 messages</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                ✨ Generate Sequence
+            </button>
+        </form>
+    </div>
+
+    <!-- Output -->
+    <div class="card fade-in" style="animation-delay: 100ms;">
+        <div class="card-header">
+            <h3 class="card-title">Outreach Sequence</h3>
+        </div>
+
+        <div id="sequence-output">
+            <div class="empty-state">
+                <div class="empty-icon">📨</div>
+                <div class="empty-title">Ready to generate</div>
+                <div class="empty-text">Configure your campaign and generate personalized messages</div>
+            </div>
+        </div>
+
+        <div id="sequence-loading" style="display: none;">
+            <div class="empty-state loading">
+                <div class="empty-icon">⏳</div>
+                <div class="empty-title">Generating...</div>
+                <div class="empty-text">Claude is crafting your outreach sequence</div>
+            </div>
+        </div>
+
+        <div id="sequence-result" style="display: none;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('outreach-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const formData = new FormData(e.target);
+        const data = {
+            role_info: {
+                title: formData.get('title'),
+                company: formData.get('company'),
+                selling_points: formData.get('selling_points')
+            },
+            candidate_persona: formData.get('persona'),
+            tone: formData.get('tone'),
+            num_messages: parseInt(formData.get('num_messages'))
+        };
+
+        // Show loading
+        document.getElementById('sequence-output').style.display = 'none';
+        document.getElementById('sequence-loading').style.display = 'block';
+        document.getElementById('sequence-result').style.display = 'none';
+
+        try {
+            const response = await fetch('/api/candidates/outreach/sequence', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (result.status === 'success' && result.sequence) {
+                displaySequence(result.sequence);
+            } else {
+                throw new Error(result.detail || 'Failed to generate sequence');
+            }
+        } catch (err) {
+            document.getElementById('sequence-loading').style.display = 'none';
+            document.getElementById('sequence-output').style.display = 'block';
+            document.getElementById('sequence-output').innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">❌</div>
+                <div class="empty-title">Generation Failed</div>
+                <div class="empty-text">${err.message}</div>
+            </div>
+        `;
+        }
+    });
+
+    function displaySequence(sequence) {
+        document.getElementById('sequence-loading').style.display = 'none';
+        document.getElementById('sequence-result').style.display = 'block';
+
+        const container = document.getElementById('sequence-result');
+        container.innerHTML = sequence.messages.map((msg, i) => `
+        <div style="margin-bottom: var(--space-lg); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--border-color);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+                <span class="badge badge-info">Message ${i + 1}</span>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">
+                    ${msg.send_delay_days > 0 ? `Send after ${msg.send_delay_days} days` : 'Send immediately'}
+                </span>
+            </div>
+            
+            ${msg.subject ? `
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: var(--space-xs);">
+                Subject: <span style="color: var(--text-primary);">${msg.subject}</span>
+            </div>
+            ` : ''}
+            
+            <div style="background: var(--bg-tertiary); padding: var(--space-md); border-radius: var(--radius-md); margin-top: var(--space-sm);">
+                <pre style="white-space: pre-wrap; font-family: inherit; color: var(--text-secondary); line-height: 1.6; margin: 0;">${msg.body}</pre>
+            </div>
+            
+            <button class="btn btn-sm btn-secondary" style="margin-top: var(--space-sm);" onclick="copyMessage(${i})">
+                📋 Copy
+            </button>
+        </div>
+    `).join('');
+
+        // Store for copying
+        window.currentSequence = sequence;
+    }
+
+    function copyMessage(index) {
+        const msg = window.currentSequence.messages[index];
+        const text = msg.subject ? `Subject: ${msg.subject}\n\n${msg.body}` : msg.body;
+        navigator.clipboard.writeText(text);
+    }
+</script>
+{% endblock %}
